@@ -9,7 +9,16 @@ services:
     container_name: clinica_frontend
     ports:
       - "8091:8091"
+    environment:
+      # Sitekey pública del widget de Turnstile de este ambiente (ver .env.dev / .env.staging / .env.prod).
+      # Si queda vacía, docker/40-config.sh deja un aviso en el log y el login no podrá mostrar el captcha.
+      TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}  
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - dev1_network
 networks:

@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { Brand } from '../components/Brand'
+import { TurnstileWidget } from '../components/TurnstileWidget'
 
 export function LoginPage() {
   const { user, authError, login } = useAuth()
@@ -16,20 +17,33 @@ export function LoginPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [widgetKey, setWidgetKey] = useState(0)
 
   if (user) return <Navigate to="/dashboard" replace />
+
+  // El token de Turnstile es de un solo uso: se remonta el widget para obtener uno nuevo.
+  function resetCaptcha() {
+    setTurnstileToken(null)
+    setWidgetKey((current) => current + 1)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    if (!turnstileToken) {
+      setError('Completa la verificación de seguridad.')
+      return
+    }
     setSubmitting(true)
     try {
-      await login(usuario.trim(), password)
+      await login(usuario.trim(), password, turnstileToken)
       navigate('/dashboard', { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'No fue posible iniciar sesión.')
     } finally {
       setSubmitting(false)
+      resetCaptcha()
     }
   }
 
@@ -40,16 +54,22 @@ export function LoginPage() {
     setTemporaryPassword('')
     setNewPassword('')
     setConfirmPassword('')
+    resetCaptcha()
   }
 
   async function handleRecoveryRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    if (!turnstileToken) {
+      setError('Completa la verificación de seguridad.')
+      return
+    }
     setSubmitting(true)
     try {
       await apiRequest('/auth/password-recovery', {
         method: 'POST',
         body: JSON.stringify({ usuario: usuario.trim() }),
+        turnstileToken,
       })
       changeMode('confirm')
       setMessage('Si el usuario existe, recibirá una contraseña temporal en su correo. Es válida por 15 minutos.')
@@ -57,6 +77,7 @@ export function LoginPage() {
       setError(reason instanceof Error ? reason.message : 'No fue posible solicitar la recuperación.')
     } finally {
       setSubmitting(false)
+      resetCaptcha()
     }
   }
 
@@ -65,6 +86,10 @@ export function LoginPage() {
     setError(null)
     if (newPassword !== confirmPassword) {
       setError('Las contraseñas nuevas no coinciden.')
+      return
+    }
+    if (!turnstileToken) {
+      setError('Completa la verificación de seguridad.')
       return
     }
     setSubmitting(true)
@@ -76,6 +101,7 @@ export function LoginPage() {
           temporary_password: temporaryPassword,
           new_password: newPassword,
         }),
+        turnstileToken,
       })
       changeMode('login')
       setPassword('')
@@ -84,6 +110,7 @@ export function LoginPage() {
       setError(reason instanceof Error ? reason.message : 'No fue posible actualizar la contraseña.')
     } finally {
       setSubmitting(false)
+      resetCaptcha()
     }
   }
 
@@ -118,7 +145,7 @@ export function LoginPage() {
             <label htmlFor="password">Contraseña</label>
             <input id="password" type="password" autoComplete="current-password"
               placeholder="Ingresa tu contraseña" value={password}
-              onChange={(event) => setPassword(event.target.value)} required />
+              onChange={(event) => setPassword(event.target.value)} maxLength={128} required />
           </>}
           {mode === 'confirm' && <>
             <label htmlFor="temporary-password">Contraseña temporal</label>
@@ -134,8 +161,9 @@ export function LoginPage() {
               value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}
               minLength={8} maxLength={128} required />
           </>}
+          <TurnstileWidget key={`${mode}-${widgetKey}`} onToken={setTurnstileToken} onError={setError} />
           {error && <div className="notice notice-error login-error" role="alert">{error}</div>}
-          <button className="button button-primary login-submit" type="submit" disabled={submitting}>
+          <button className="button button-primary login-submit" type="submit" disabled={submitting || !turnstileToken}>
             {submitting ? 'Procesando…' : mode === 'login' ? 'Iniciar sesión' : mode === 'request' ? 'Enviar contraseña temporal' : 'Cambiar contraseña'} <span aria-hidden="true">→</span>
           </button>
           {mode === 'login' && <button className="text-button" type="button" onClick={() => changeMode('request')}>¿Olvidaste tu contraseña?</button>}
@@ -144,7 +172,7 @@ export function LoginPage() {
         </form>
         <div className="sidebar-bottom">
           <div className="help-card">{/* ... */}</div>
-          <div className="version-info"><span>Version {import.meta.env.VITE_APP_VERSION || '1.0.0'}</span></div>
+          <div className="version-info"><span>Version {__APP_VERSION__}</span></div>
         </div>
         <div className="login-security"><span aria-hidden="true">▣</span> Acceso seguro para el personal autorizado</div>
       </section>

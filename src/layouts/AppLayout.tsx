@@ -23,7 +23,7 @@ const roleLabels: Record<string, string> = {
 
 export function AppLayout() {
   const { user, role, hasPermission, logout } = useAuth()
-  const appVersion = import.meta.env.VITE_APP_VERSION || '1.0.0'
+  const appVersion = __APP_VERSION__
   const fullName = [user?.nombre, user?.apellido].filter(Boolean).join(' ') || user?.usuario || user?.email || 'Usuario'
   const displayRole = role === 'unknown' ? String(user?.role ?? user?.nom_role ?? 'Usuario') : roleLabels[role]
 

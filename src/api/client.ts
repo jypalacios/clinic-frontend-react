@@ -38,14 +38,21 @@ function errorMessage(payload: unknown, fallback: string): string {
   return fallback
 }
 
+export interface ApiRequestOptions extends RequestInit {
+  /** Token de Cloudflare Turnstile; se envía en la cabecera X-Turnstile-Token (login y recuperación). */
+  turnstileToken?: string | null
+}
+
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit = {},
+  options: ApiRequestOptions = {},
 ): Promise<T> {
-  const headers = new Headers(options.headers)
-  if (!(options.body instanceof FormData) && options.body !== undefined) {
+  const { turnstileToken, ...fetchOptions } = options
+  const headers = new Headers(fetchOptions.headers)
+  if (!(fetchOptions.body instanceof FormData) && fetchOptions.body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
+  if (turnstileToken) headers.set('X-Turnstile-Token', turnstileToken)
 
   const token = getStoredToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -53,11 +60,16 @@ export async function apiRequest<T>(
   let response: Response
   try {
     response = await fetch(`${API_URL}${path.startsWith('/') ? path : `/${path}`}`, {
-      ...options,
+      ...fetchOptions,
       headers,
     })
   } catch {
     throw new ApiError('No fue posible conectar con el servidor. Verifica que la API esté disponible.', 0)
+  }
+
+  if (response.status === 429) {
+    // Respuesta del límite de intentos de nginx: su cuerpo es HTML, no JSON.
+    throw new ApiError('Demasiados intentos. Espera un minuto e inténtalo de nuevo.', 429)
   }
 
   if (!response.ok) {
