@@ -145,8 +145,10 @@ El rol `ASISTENTE` puede consultar y crear usuarios, pero no puede asignar roles
 
 ### Pacientes
 - registro de pacientes
-- consulta por identificación
-- relación con citas
+- búsqueda por identificación o nombre y consulta de los datos del paciente seleccionado
+- indicador del total de pacientes disponibles para el usuario
+- solapas de órdenes (procedimientos CUPS activos asignados), resumen de historias clínicas e historial de citas; cada una respeta los permisos y el alcance de datos existentes
+- cuando el rol no tiene permiso para consultar una solapa, se muestra un aviso sin ampliar sus permisos
 
 ### Médicos
 - registro de médicos

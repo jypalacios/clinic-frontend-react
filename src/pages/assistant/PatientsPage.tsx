@@ -1,8 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { apiRequest } from '../../api/client'
 import { useResource } from '../../api/hooks'
-import { ResourceTable } from '../../components/ResourceTable'
 import { useAuth } from '../../auth/AuthContext'
+import { PatientHistoryTabs } from './PatientHistoryTabs'
 
 interface PatientRecord {
   id_patients?: number
@@ -101,7 +101,7 @@ const initialForm: PatientFormState = {
 
 const patientCSVTemplate = 'tipo_documento,cedula,nombres,apellidos,fecha_nacimiento,sexo,telefono,email,direccion,eps,contacto_emergencia'
 
-function editablePatientFromRow(row: Record<string, unknown>): EditablePatientRecord | null {
+function editablePatientFromRow(row: PatientRecord): EditablePatientRecord | null {
   if (
     typeof row.id_patients !== 'number' ||
     !Number.isInteger(row.id_patients) ||
@@ -151,6 +151,17 @@ export function PatientsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [patientQuery, setPatientQuery] = useState('')
+  const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null)
+  const patients = Array.isArray(resource.data) ? resource.data : resource.data?.items ?? []
+  const selectedPatient = patients.find((patient) => patient.id_patients === selectedPatientId)
+  const searchTerm = patientQuery.trim().toLocaleLowerCase()
+  const searchResults = searchTerm && selectedPatientId === null
+    ? patients.filter((patient) =>
+      `${patient.nom_patients ?? ''} ${patient.ape_patients ?? ''} ${patient.ced_patients ?? ''}`
+        .toLocaleLowerCase().includes(searchTerm),
+    ).slice(0, 20)
+    : []
   // Solo entidades activas; se conserva la actual del paciente aunque esté inactiva.
   const entityOptions = (entities.data ?? []).filter(
     (entity) => entity.activo === true || String(entity.nit) === form.nit_entidad,
@@ -294,63 +305,15 @@ export function PatientsPage() {
 
   return (
     <section>
-      <ResourceTable
-        title="Pacientes"
-        description="Consulta y gestiona la información de los pacientes registrados."
-        resource={resource}
-        pageSize={10}
-        columns={[
-          {
-            key: 'document',
-            label: 'Tipo de documento',
-            render: (value) => (value as DocumentRecord | undefined)?.desc_tipo ?? '—',
-          },
-          { key: 'ced_patients', label: 'Número de identificación' },
-          { key: 'nom_patients', label: 'Nombre' },
-          { key: 'ape_patients', label: 'Apellido' },
-          { key: 'fec_nacimiento', label: 'Fecha de nacimiento' },
-          { key: 'edad', label: 'Edad' },
-          {
-            key: 'discapacidad',
-            label: 'Discapacidad',
-            render: (value) => value === true
-              ? <span className="priority-badge priority-high">Sí</span>
-              : 'No',
-          },
-          { key: 'nom_sexo', label: 'Sexo' },
-          { key: 'telefono', label: 'Teléfono' },
-          { key: 'email', label: 'Correo electrónico' },
-          { key: 'direccion', label: 'Dirección' },
-          { key: 'nom_entidad', label: 'Entidad' },
-          { key: 'contacto_emergencia', label: 'Contacto de emergencia' },
-          {
-            key: 'activo',
-            label: 'Estado',
-            render: (value) => value === 0 || value === true
-              ? 'Activo'
-              : value === 1 || value === false
-                ? 'Inactivo'
-                : '—',
-          },
-        ]}
-        actions={canEditPatients ? (row) => {
-          const patient = editablePatientFromRow(row)
-          if (!patient || patient.id_patients <= 0) return <span className="muted">Datos incompletos</span>
-          return (
-            <div className="table-actions">
-              <button
-                className="action-button action-button-edit"
-                type="button"
-                onClick={() => startEditingPatient(patient)}
-              >
-                Editar
-              </button>
-            </div>
-          )
-        } : undefined}
-        emptyMessage="No hay pacientes registrados."
-        headerAction={canCreatePatients ? (
-          <>
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">GESTIÓN CLÍNICA</span>
+          <h1>Pacientes</h1>
+          <p>Consulta y gestiona la información de los pacientes registrados.</p>
+        </div>
+        <div className="page-heading-actions">
+          {canCreatePatients && (
+            <>
             <button
               className="button button-secondary"
               type="button"
@@ -386,9 +349,95 @@ export function PatientsPage() {
               <span aria-hidden="true">+</span>
               Nuevo paciente
             </button>
-          </>
-        ) : undefined}
-      />
+            </>
+          )}
+          <button className="button button-secondary" type="button" onClick={resource.reload} disabled={resource.loading}>
+            <span aria-hidden="true">↻</span> Actualizar
+          </button>
+        </div>
+      </div>
+
+      <section className="panel patient-search-panel" aria-label="Buscar paciente">
+        <div className="patient-search-heading">
+          <div className="field patient-search-field">
+            <label htmlFor="patient-search">Buscar paciente</label>
+            <input
+              id="patient-search"
+              type="search"
+              autoComplete="off"
+              placeholder="Número de cédula o nombre"
+              value={patientQuery}
+              onChange={(event) => {
+                setPatientQuery(event.target.value)
+                setSelectedPatientId(null)
+              }}
+            />
+            {searchTerm && selectedPatientId === null && !resource.loading && !resource.error && (
+              <ul className="search-results" aria-label="Resultados de pacientes">
+                {searchResults.length ? searchResults.map((patient) => (
+                  <li key={patient.id_patients}>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={patient.id_patients == null}
+                      onClick={() => {
+                        setSelectedPatientId(patient.id_patients ?? null)
+                        setPatientQuery(`${patient.nom_patients ?? ''} ${patient.ape_patients ?? ''} — ${patient.ced_patients ?? ''}`)
+                      }}
+                    >
+                      <b>{patient.nom_patients} {patient.ape_patients}</b> — {patient.ced_patients}
+                    </button>
+                  </li>
+                )) : <li className="cup-selected-empty">No se encontraron pacientes.</li>}
+              </ul>
+            )}
+          </div>
+          <div className="patient-count">
+            <strong>{resource.loading || resource.error ? '—' : patients.length}</strong>
+            <span>Pacientes registrados</span>
+          </div>
+        </div>
+        {resource.error ? (
+          <div className="notice notice-error" role="alert">
+            <span>No se pudieron cargar los pacientes: {resource.error}</span>
+            <button type="button" className="text-button" onClick={resource.reload}>Intentar de nuevo</button>
+          </div>
+        ) : resource.loading ? (
+          <p className="muted" role="status">Cargando pacientes…</p>
+        ) : selectedPatient ? (
+          <div className="patient-details">
+            <div className="patient-details-heading">
+              <h2>{selectedPatient.nom_patients} {selectedPatient.ape_patients}</h2>
+              {canEditPatients && (() => {
+                const patient = editablePatientFromRow(selectedPatient)
+                return patient && patient.id_patients > 0
+                  ? <button className="button button-secondary" type="button" onClick={() => startEditingPatient(patient)}>Editar paciente</button>
+                  : <span className="muted">Datos incompletos para editar</span>
+              })()}
+            </div>
+            <dl className="consult-patient-facts">
+              <div><dt>Tipo de documento</dt><dd>{selectedPatient.document?.desc_tipo || '—'}</dd></div>
+              <div><dt>Identificación</dt><dd>{selectedPatient.ced_patients || '—'}</dd></div>
+              <div><dt>Fecha de nacimiento</dt><dd>{selectedPatient.fec_nacimiento || '—'}</dd></div>
+              <div><dt>Edad</dt><dd>{selectedPatient.edad ?? '—'}</dd></div>
+              <div><dt>Sexo</dt><dd>{selectedPatient.nom_sexo || '—'}</dd></div>
+              <div><dt>Teléfono</dt><dd>{selectedPatient.telefono || '—'}</dd></div>
+              <div><dt>Correo electrónico</dt><dd>{selectedPatient.email || '—'}</dd></div>
+              <div><dt>Dirección</dt><dd>{selectedPatient.direccion || '—'}</dd></div>
+              <div><dt>Entidad</dt><dd>{selectedPatient.nom_entidad || '—'}</dd></div>
+              <div><dt>Contacto de emergencia</dt><dd>{selectedPatient.contacto_emergencia || '—'}</dd></div>
+              <div><dt>Discapacidad</dt><dd>{selectedPatient.discapacidad == null ? '—' : selectedPatient.discapacidad ? 'Sí' : 'No'}</dd></div>
+              <div><dt>Estado</dt><dd>{selectedPatient.activo === 0 || selectedPatient.activo === true ? 'Activo' : selectedPatient.activo === 1 || selectedPatient.activo === false ? 'Inactivo' : '—'}</dd></div>
+            </dl>
+          </div>
+        ) : selectedPatientId !== null ? (
+          <p className="muted" role="status">El paciente seleccionado ya no está disponible.</p>
+        ) : (
+          <p className="muted">Escriba una cédula o nombre y seleccione un paciente.</p>
+        )}
+      </section>
+
+      <PatientHistoryTabs key={selectedPatient?.id_patients ?? 'none'} patientId={selectedPatient?.id_patients ?? null} />
 
       {successMessage && (
         <div className="notice notice-success patient-feedback" role="status">
