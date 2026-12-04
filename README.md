@@ -35,6 +35,7 @@ Este backend permite:
 ## Frontend
 
 Al crear una cita se puede marcar «Primera vez»; el listado muestra también las citas cuyo valor aún no fue registrado.
+La agenda muestra la duración y el fin programado: 20 minutos para primera vez y 10 minutos para las demás citas. El backend impide cruces de horario para el mismo médico.
 
 Desde Management, Análisis permite seleccionar un tipo de cita y un grupo de historia clínica para consultar sus asociaciones en una tabla. Para crear o editar una asociación se selecciona un detalle del grupo; durante la edición también se puede cambiar el tipo y el grupo. El botón «Nuevo detalle» abre un formulario para crear un detalle y asociarlo al tipo de cita seleccionado. La consulta requiere `analysis.view` y la creación o edición requiere `analysis.manage`.
 

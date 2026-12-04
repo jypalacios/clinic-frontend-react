@@ -10,6 +10,7 @@ interface AppointmentRecord {
   id_doctors: number
   tipo_appointment: number | null
   fecha_hora: string
+  fecha_horaf: string
   nom_estado: string
   first_time: boolean | null
 }
@@ -57,6 +58,7 @@ function appointmentFromRow(row: Record<string, unknown>): AppointmentRecord | n
     !Number.isInteger(id_doctors) ||
     (tipo_appointment !== null && !Number.isInteger(tipo_appointment)) ||
     typeof row.fecha_hora !== 'string' ||
+    typeof row.fecha_horaf !== 'string' ||
     typeof row.nom_estado !== 'string'
   ) return null
   return {
@@ -65,6 +67,7 @@ function appointmentFromRow(row: Record<string, unknown>): AppointmentRecord | n
     id_doctors,
     tipo_appointment,
     fecha_hora: row.fecha_hora,
+    fecha_horaf: row.fecha_horaf,
     nom_estado: row.nom_estado,
     first_time: typeof row.first_time === 'boolean' ? row.first_time : null,
   }
@@ -122,6 +125,9 @@ export function AppointmentsPage() {
   const [patientHistoryStatus, setPatientHistoryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [patientHistoryError, setPatientHistoryError] = useState<string | null>(null)
   const [patientHistoryRetry, setPatientHistoryRetry] = useState(0)
+  const durationMinutes = form.first_time ? 20 : 10
+  const startTime = new Date(form.fecha_hora).getTime()
+  const scheduledEnd = Number.isNaN(startTime) ? null : new Date(startTime + durationMinutes * 60_000).toISOString()
 
   const activePatients = (patients.data ?? []).filter((patient) => patient.activo === 0 || patient.activo === true)
   const patientSearchResults = patientQuery.trim()
@@ -308,6 +314,7 @@ export function AppointmentsPage() {
         columns={[
           { key: 'id_appointments', label: 'Cita' },
           { key: 'fecha_hora', label: 'Fecha y hora', render: (value) => value ? formatDate(String(value)) : '—' },
+          { key: 'fecha_horaf', label: 'Fin programado', render: (value) => value ? formatDate(String(value)) : '—' },
           { key: 'id_patients', label: 'Paciente', render: (value) => patientNames.get(Number(value)) ?? `Paciente #${String(value ?? '')}` },
           { key: 'id_doctors', label: 'Médico', render: (value) => doctorNames.get(Number(value)) ?? `Médico #${String(value ?? '')}` },
           { key: 'tipo_appointment', label: 'Tipo de cita', render: (value) => appointmentTypeNames.get(Number(value)) ?? '—' },
@@ -470,6 +477,14 @@ export function AppointmentsPage() {
                   onChange={(event) => updateField('fecha_hora', event.target.value)}
                   required
                 />
+              </div>
+              <div className="field">
+                <label>Duración y fin programado</label>
+                <p>
+                  {!editing && patientHistoryStatus !== 'ready'
+                    ? 'Seleccione un paciente para calcular la duración.'
+                    : `${durationMinutes} minutos${scheduledEnd ? ` · Fin: ${formatDate(scheduledEnd)}` : ''}`}
+                </p>
               </div>
               {!editing && (
                 <div className="field">
