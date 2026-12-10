@@ -61,10 +61,16 @@ El directorio `/app` usado por `WORKDIR` existe dentro de la etapa de build de D
 Para construir y levantar el frontend con Docker Compose, ejecuta desde la raíz:
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d --force-recreate frontend
 ```
 
 La aplicación quedará disponible en `http://localhost:8091`. Para que las llamadas `/api/` funcionen, conecta el contenedor del backend a la misma red Docker `dev1_network`; Nginx lo busca como `clinica_backend:8090`.
+
+Al iniciar o reiniciar el contenedor, `entrypoint.sh` conecta al repositorio definido por `GITHUB_REPO_URL`, valida `APP_ENV` con `GITHUB_BRANCH`, obtiene el último commit y recompila el frontend antes de iniciar Nginx. Para aplicar una actualización posterior de la rama, ejecuta:
+
+```bash
+docker restart clinica_frontend
+```
 
 ## Estructura del proyecto
 
