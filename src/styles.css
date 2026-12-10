@@ -96,6 +96,27 @@ tbody tr:hover { background: #fbfcfe; }
 .patient-csv-preview { display: grid; gap: 14px; }
 .patient-csv-errors { padding: 14px; border: 1px solid #f2d4d4; border-radius: 8px; color: #86434a; background: #fffafa; font-size: 11px; }
 .patient-csv-errors ul { display: grid; gap: 7px; max-height: 260px; overflow: auto; margin: 10px 0 0; padding-left: 20px; line-height: 1.5; }
+.patient-search-panel { padding: 20px; }
+.patient-search-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.patient-search-field { width: min(100%, 480px); }
+.patient-count { display: grid; gap: 3px; flex-shrink: 0; color: #75849a; text-align: right; font-size: 11px; }
+.patient-count strong { color: #193b66; font-size: 24px; }
+.patient-search-panel > .muted, .patient-search-panel > .notice { margin: 20px 0 0; font-size: 11px; }
+.patient-details { margin-top: 24px; }
+.patient-details-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.patient-details-heading h2 { margin: 0; color: #2b4060; font-size: 18px; }
+.patient-details .consult-patient-facts { font-size: 11px; }
+.patient-details dd { overflow-wrap: anywhere; }
+.patient-history { margin-top: 20px; }
+.patient-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid #edf0f4; }
+.patient-tabs button { flex: 0 0 auto; padding: 15px 20px; border: 0; border-bottom: 3px solid transparent; color: #75849a; background: transparent; font-size: 12px; font-weight: 600; }
+.patient-tabs button[aria-selected='true'] { border-bottom-color: #376bcc; color: #193b66; }
+.patient-tab-content { padding: 20px; }
+.patient-tab-content > p { margin: 0; font-size: 11px; }
+@media (max-width: 600px) {
+  .patient-search-heading { flex-wrap: wrap; }
+  .patient-count { text-align: left; }
+}
 .notice-warning { margin-bottom: 15px; color: #8b691e; background: #fff8e6; }
 .notice-error span { color: #99545a; }
 .priority-badge { display: inline-block; padding: 4px 10px; border: 2px solid #c62828; border-radius: 6px; font-size: 11px; font-weight: 700; }

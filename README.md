@@ -35,6 +35,7 @@ Este backend permite:
 ## Frontend
 
 Al crear una cita se puede marcar «Primera vez»; el listado muestra también las citas cuyo valor aún no fue registrado.
+La agenda muestra la duración y el fin programado: 20 minutos para primera vez y 10 minutos para las demás citas. El backend impide cruces de horario para el mismo médico.
 
 Desde Management, Análisis permite seleccionar un tipo de cita y un grupo de historia clínica para consultar sus asociaciones en una tabla. Para crear o editar una asociación se selecciona un detalle del grupo; durante la edición también se puede cambiar el tipo y el grupo. El botón «Nuevo detalle» abre un formulario para crear un detalle y asociarlo al tipo de cita seleccionado. La consulta requiere `analysis.view` y la creación o edición requiere `analysis.manage`.
 
@@ -60,10 +61,16 @@ El directorio `/app` usado por `WORKDIR` existe dentro de la etapa de build de D
 Para construir y levantar el frontend con Docker Compose, ejecuta desde la raíz:
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d --force-recreate frontend
 ```
 
 La aplicación quedará disponible en `http://localhost:8091`. Para que las llamadas `/api/` funcionen, conecta el contenedor del backend a la misma red Docker `dev1_network`; Nginx lo busca como `clinica_backend:8090`.
+
+Al iniciar o reiniciar el contenedor, `entrypoint.sh` conecta al repositorio definido por `GITHUB_REPO_URL`, valida `APP_ENV` con `GITHUB_BRANCH`, obtiene el último commit y recompila el frontend antes de iniciar Nginx. Para aplicar una actualización posterior de la rama, ejecuta:
+
+```bash
+docker restart clinica_frontend
+```
 
 ## Estructura del proyecto
 
@@ -144,8 +151,10 @@ El rol `ASISTENTE` puede consultar y crear usuarios, pero no puede asignar roles
 
 ### Pacientes
 - registro de pacientes
-- consulta por identificación
-- relación con citas
+- búsqueda por identificación o nombre y consulta de los datos del paciente seleccionado
+- indicador del total de pacientes disponibles para el usuario
+- solapas de órdenes (procedimientos CUPS activos asignados), resumen de historias clínicas e historial de citas; cada una respeta los permisos y el alcance de datos existentes
+- cuando el rol no tiene permiso para consultar una solapa, se muestra un aviso sin ampliar sus permisos
 
 ### Médicos
 - registro de médicos
