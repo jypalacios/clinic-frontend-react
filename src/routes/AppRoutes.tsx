@@ -6,7 +6,7 @@ import { DashboardPage } from '../pages/DashboardPage'
 import { UsersPage } from '../pages/admin/UsersPage'
 import { RolesPage } from '../pages/admin/RolesPage'
 import { DoctorsPage } from '../pages/admin/DoctorsPage'
-import { AuditPage } from '../pages/admin/AuditPage'
+import { AuditoriaPage } from '../pages/admin/AuditoriaPage'
 import { CupsPage } from '../pages/admin/CupsPage'
 import { DiagnosesPage } from '../pages/admin/DiagnosesPage'
 import { ManagementPage } from '../pages/admin/ManagementPage'
@@ -44,6 +44,7 @@ export function AppRoutes() {
             'allergy_types.view',
             'allergies.view',
             'revision_systems.view',
+            'audit.view',
           ]} />}>
             <Route path="/admin/management" element={<ManagementPage />} />
           </Route>
@@ -66,7 +67,8 @@ export function AppRoutes() {
             <Route path="/admin/doctors" element={<DoctorsPage />} />
           </Route>
           <Route element={<ProtectedRoute permission="audit.view" />}>
-            <Route path="/admin/audit" element={<AuditPage />} />
+            <Route path="/admin/auditoria" element={<AuditoriaPage />} />
+            <Route path="/admin/audit" element={<Navigate to="/admin/auditoria" replace />} />
           </Route>
           <Route element={<ProtectedRoute permission="cups.view" />}>
             <Route path="/admin/cups" element={<CupsPage />} />

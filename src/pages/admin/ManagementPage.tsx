@@ -70,6 +70,12 @@ export function ManagementPage() {
       title: 'Roles y permisos',
       text: 'Configura los roles y sus permisos de acceso.',
     },
+    hasPermission('audit.view') && {
+      to: '/admin/auditoria',
+      icon: '◷',
+      title: 'Auditoría',
+      text: 'Consulta la actividad y los cambios realizados en el sistema.',
+    },
   ].filter((link) => link !== false)
 
   return (
