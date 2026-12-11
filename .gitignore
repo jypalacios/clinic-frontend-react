@@ -19,7 +19,7 @@ venv/
 .venv/
 env/
 ENV/
-
+.envstaging
 # ==========================
 # Environment Variables
 # ==========================
