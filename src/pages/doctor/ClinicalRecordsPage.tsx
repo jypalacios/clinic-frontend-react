@@ -846,7 +846,9 @@ export function ClinicalRecordsPage({
                 return (
                   <div className="clinical-antecedent-item" key={item.id_sub_antecedente}>
                     <label htmlFor={id}><input id={id} type="checkbox" checked={value.checked} onChange={(event) => update({ checked: event.target.checked })} /> {item.det_sub_antecedente}</label>
-                    <textarea aria-label={`Valor de ${item.det_sub_antecedente}`} value={value.value} disabled={!value.checked} maxLength={20000} rows={2} onChange={(event) => update({ value: event.target.value })} />
+                    {value.checked && (
+                      <textarea aria-label={`Valor de ${item.det_sub_antecedente}`} value={value.value} maxLength={20000} rows={2} onChange={(event) => update({ value: event.target.value })} />
+                    )}
                   </div>
                 )
               })}
@@ -886,14 +888,15 @@ export function ClinicalRecordsPage({
                       />
                       {item.det_revision_sistemas}
                     </label>
-                    <textarea
-                      aria-label={`Medida de ${item.det_revision_sistemas}`}
-                      value={value.value}
-                      disabled={!value.checked}
-                      maxLength={255}
-                      rows={2}
-                      onChange={(event) => updateRevisionSystem(item.id_revision_sistema, { value: event.target.value })}
-                    />
+                    {value.checked && (
+                      <textarea
+                        aria-label={`Medida de ${item.det_revision_sistemas}`}
+                        value={value.value}
+                        maxLength={255}
+                        rows={2}
+                        onChange={(event) => updateRevisionSystem(item.id_revision_sistema, { value: event.target.value })}
+                      />
+                    )}
                   </div>
                 )
               })}
