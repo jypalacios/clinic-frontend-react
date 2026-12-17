@@ -1585,21 +1585,23 @@ function entryFields(
           <label htmlFor={`${prefix}-motivo`}>Motivo de consulta</label>
           <textarea id={`${prefix}-motivo`} value={form.motivo_consulta} onChange={(event) => update('motivo_consulta', event.target.value)} maxLength={10000} required rows={3} />
         </div>
-        <div className="field">
-          <label htmlFor={`${prefix}-weight`}>Peso (kg)</label>
-          <input id={`${prefix}-weight`} type="number" inputMode="decimal" min="0" max="1000" step="0.01" value={form.peso} onChange={(event) => update('peso', event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor={`${prefix}-height`}>Talla (cm)</label>
-          <input id={`${prefix}-height`} type="number" inputMode="decimal" min="0" max="300" step="0.1" value={form.talle} onChange={(event) => update('talle', event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor={`${prefix}-pio-od`}>PIO OD (mmHg)</label>
-          <input id={`${prefix}-pio-od`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_od} onChange={(event) => update('pio_od', event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor={`${prefix}-pio-oi`}>PIO OI (mmHg)</label>
-          <input id={`${prefix}-pio-oi`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_oi} onChange={(event) => update('pio_oi', event.target.value)} />
+        <div className="clinical-vitals-fields">
+          <div className="field">
+            <label htmlFor={`${prefix}-weight`}>Peso (kg)</label>
+            <input id={`${prefix}-weight`} type="number" inputMode="decimal" min="0" max="1000" step="0.01" value={form.peso} onChange={(event) => update('peso', event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor={`${prefix}-height`}>Talla (cm)</label>
+            <input id={`${prefix}-height`} type="number" inputMode="decimal" min="0" max="300" step="0.1" value={form.talle} onChange={(event) => update('talle', event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor={`${prefix}-pio-od`}>PIO OD (mmHg)</label>
+            <input id={`${prefix}-pio-od`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_od} onChange={(event) => update('pio_od', event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor={`${prefix}-pio-oi`}>PIO OI (mmHg)</label>
+            <input id={`${prefix}-pio-oi`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_oi} onChange={(event) => update('pio_oi', event.target.value)} />
+          </div>
         </div>
       </div>
       <div className="field">
