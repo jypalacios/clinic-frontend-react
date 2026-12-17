@@ -1590,6 +1590,7 @@ function entryFields(
         <label htmlFor={`${prefix}-diagnosis`}>Antecedentes</label>
         <textarea id={`${prefix}-diagnosis`} value={form.diagnostico} onChange={(event) => update('diagnostico', event.target.value)} maxLength={20000} rows={3} />
       </div>
+      {extra}
       <div className="field">
         <label htmlFor={`${prefix}-plan`}>Plan</label>
         <textarea id={`${prefix}-plan`} value={form.plan} onChange={(event) => update('plan', event.target.value)} maxLength={20000} rows={3} />
@@ -1600,9 +1601,8 @@ function entryFields(
       </div>
       <div className="field clinical-field-wide">
         <label htmlFor={`${prefix}-notes`}>Notas adicionales</label>
-                <textarea id={`${prefix}-notes`} value={form.notas} onChange={(event) => update('notas', event.target.value)} maxLength={20000} rows={3} />
-              </div>
-      {extra}
+        <textarea id={`${prefix}-notes`} value={form.notas} onChange={(event) => update('notas', event.target.value)} maxLength={20000} rows={3} />
+      </div>
     </div>
   )
 }
