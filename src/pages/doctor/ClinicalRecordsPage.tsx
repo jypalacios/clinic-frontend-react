@@ -69,6 +69,8 @@ interface ClinicalEntry {
   notas: string | null
   peso: number | null
   talle: number | null
+  pio_od: number | null
+  pio_oi: number | null
   medidas?: { id_hc_medida: number; id_hc_detalle: number; detalle_medida: string | null; general: string | null; derecho: string | null; izquierdo: string | null; det_derecho: string | null; det_izquierdo: string | null; detalle: string | null }[]
   medico: string
   nom_espect: string
@@ -133,6 +135,8 @@ interface EntryForm {
   notas: string
   peso: string
   talle: string
+  pio_od: string
+  pio_oi: string
   medidas: Record<number, { derecho: string; izquierdo: string; detalle: string }>
   antecedentes: Record<number, { checked: boolean; value: string }>
   revision_sistemas: Record<number, { checked: boolean; value: string }>
@@ -169,6 +173,8 @@ const emptyEntry: EntryForm = {
   notas: '',
   peso: '',
   talle: '',
+  pio_od: '',
+  pio_oi: '',
   medidas: {},
   antecedentes: {},
   revision_sistemas: {},
@@ -184,6 +190,8 @@ function entryToForm(entry: ClinicalEntry): EntryForm {
     notas: entry.notas ?? '',
     peso: entry.peso != null ? String(entry.peso) : '',
     talle: entry.talle != null ? String(entry.talle) : '',
+    pio_od: entry.pio_od != null ? String(entry.pio_od) : '',
+    pio_oi: entry.pio_oi != null ? String(entry.pio_oi) : '',
     medidas: Object.fromEntries(
       (entry.medidas ?? []).map((m) => [m.id_hc_detalle, { derecho: m.derecho ?? '', izquierdo: m.izquierdo ?? '', detalle: m.detalle ?? '' }]),
     ),
@@ -546,7 +554,7 @@ export function ClinicalRecordsPage({
   }
 
   function payloadFromEntry() {
-    const { peso, talle, medidas, antecedentes, revision_sistemas, ...text } = entryForm
+    const { peso, talle, pio_od, pio_oi, medidas, antecedentes, revision_sistemas, ...text } = entryForm
     const toNumber = (value: string) => {
       const parsed = Number(value.trim().replace(',', '.'))
       return value.trim() && Number.isFinite(parsed) ? parsed : null
@@ -562,6 +570,8 @@ export function ClinicalRecordsPage({
         .filter((m) => 'detalle' in m ? m.detalle : m.derecho || m.izquierdo),
       peso: toNumber(peso),
       talle: toNumber(talle),
+      pio_od: toNumber(pio_od),
+      pio_oi: toNumber(pio_oi),
       id_cups: cupIds,
       id_diags: diagIds,
       ...(pageMode ? {
@@ -1492,6 +1502,8 @@ export function ClinicalRecordsPage({
                 <dl className="clinical-entry-fields">
                   {entry.peso != null && <div><dt>Peso</dt><dd>{entry.peso} kg</dd></div>}
                   {entry.talle != null && <div><dt>Talle</dt><dd>{entry.talle} cm</dd></div>}
+                  {entry.pio_od != null && <div><dt>PIO OD</dt><dd>{entry.pio_od} mmHg</dd></div>}
+                  {entry.pio_oi != null && <div><dt>PIO OI</dt><dd>{entry.pio_oi} mmHg</dd></div>}
                   {(entry.antecedentes ?? []).filter((item) => item.checked).length > 0 && (
                     <div><dt>Antecedentes</dt><dd>{(entry.antecedentes ?? []).filter((item) => item.checked).map((item) => (
                       <div key={item.id_cli_entries_antecedente}>{item.det_cli_antecedente} · {item.det_sub_antecedente}: {item.medida_cli_antecedente || '—'}</div>
@@ -1580,6 +1592,14 @@ function entryFields(
         <div className="field">
           <label htmlFor={`${prefix}-height`}>Talla (cm)</label>
           <input id={`${prefix}-height`} type="number" inputMode="decimal" min="0" max="300" step="0.1" value={form.talle} onChange={(event) => update('talle', event.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor={`${prefix}-pio-od`}>PIO OD (mmHg)</label>
+          <input id={`${prefix}-pio-od`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_od} onChange={(event) => update('pio_od', event.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor={`${prefix}-pio-oi`}>PIO OI (mmHg)</label>
+          <input id={`${prefix}-pio-oi`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_oi} onChange={(event) => update('pio_oi', event.target.value)} />
         </div>
       </div>
       <div className="field">
