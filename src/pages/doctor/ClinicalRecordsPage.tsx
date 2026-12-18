@@ -69,6 +69,8 @@ interface ClinicalEntry {
   notas: string | null
   peso: number | null
   talle: number | null
+  pio_od: number | null
+  pio_oi: number | null
   medidas?: { id_hc_medida: number; id_hc_detalle: number; detalle_medida: string | null; general: string | null; derecho: string | null; izquierdo: string | null; det_derecho: string | null; det_izquierdo: string | null; detalle: string | null }[]
   medico: string
   nom_espect: string
@@ -133,6 +135,8 @@ interface EntryForm {
   notas: string
   peso: string
   talle: string
+  pio_od: string
+  pio_oi: string
   medidas: Record<number, { derecho: string; izquierdo: string; detalle: string }>
   antecedentes: Record<number, { checked: boolean; value: string }>
   revision_sistemas: Record<number, { checked: boolean; value: string }>
@@ -151,13 +155,21 @@ interface MeasureConfig {
 
 const VISUAL_ACUITY_OPTIONS = [
   '20/20', '20/25', '20/30', '20/40', '20/50', '20/60', '20/80',
-  '20/100', '20/200', '20/400', 'CD', 'MM', 'PL', 'NPL',
+  '20/100', '20/200', '20/400', 'CD', 'MM', 'PL', 'NPL', 'PH',
 ]
 
 function isDistanceVisualAcuity(item: MeasureType): boolean {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase()
   return normalize(item.general) === 'agudeza visual'
     && ['lejana con correccion', 'lejana sin correccion'].includes(normalize(item.detalle))
+}
+
+function formatDistanceVisualAcuityLabel(value: string): string {
+  const normalized = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase()
+  if (!['lejana con correccion', 'lejana sin correccion'].includes(normalized)) {
+    return value
+  }
+  return /\bph$/i.test(value.trim()) ? value : `${value} ph`
 }
 
 const emptyEntry: EntryForm = {
@@ -169,6 +181,8 @@ const emptyEntry: EntryForm = {
   notas: '',
   peso: '',
   talle: '',
+  pio_od: '',
+  pio_oi: '',
   medidas: {},
   antecedentes: {},
   revision_sistemas: {},
@@ -184,6 +198,8 @@ function entryToForm(entry: ClinicalEntry): EntryForm {
     notas: entry.notas ?? '',
     peso: entry.peso != null ? String(entry.peso) : '',
     talle: entry.talle != null ? String(entry.talle) : '',
+    pio_od: entry.pio_od != null ? String(entry.pio_od) : '',
+    pio_oi: entry.pio_oi != null ? String(entry.pio_oi) : '',
     medidas: Object.fromEntries(
       (entry.medidas ?? []).map((m) => [m.id_hc_detalle, { derecho: m.derecho ?? '', izquierdo: m.izquierdo ?? '', detalle: m.detalle ?? '' }]),
     ),
@@ -546,7 +562,7 @@ export function ClinicalRecordsPage({
   }
 
   function payloadFromEntry() {
-    const { peso, talle, medidas, antecedentes, revision_sistemas, ...text } = entryForm
+    const { peso, talle, pio_od, pio_oi, medidas, antecedentes, revision_sistemas, ...text } = entryForm
     const toNumber = (value: string) => {
       const parsed = Number(value.trim().replace(',', '.'))
       return value.trim() && Number.isFinite(parsed) ? parsed : null
@@ -562,6 +578,8 @@ export function ClinicalRecordsPage({
         .filter((m) => 'detalle' in m ? m.detalle : m.derecho || m.izquierdo),
       peso: toNumber(peso),
       talle: toNumber(talle),
+      pio_od: toNumber(pio_od),
+      pio_oi: toNumber(pio_oi),
       id_cups: cupIds,
       id_diags: diagIds,
       ...(pageMode ? {
@@ -954,7 +972,7 @@ export function ClinicalRecordsPage({
                   }
                   return (
                     <tr key={item.id_hc_detalle}>
-                      <td>{item.detalle}</td>
+                      <td>{formatDistanceVisualAcuityLabel(item.detalle)}</td>
                       {usesDetail ? (
                         <td><textarea aria-label={`${item.detalle} detalle`} id={`${prefix}-detalle-${item.id_hc_detalle}`} maxLength={255} rows={3} value={value?.detalle ?? ''} onChange={(event) => updateMeasure(item.id_hc_detalle, 'detalle', event.target.value)} /></td>
                       ) : (
@@ -1492,6 +1510,8 @@ export function ClinicalRecordsPage({
                 <dl className="clinical-entry-fields">
                   {entry.peso != null && <div><dt>Peso</dt><dd>{entry.peso} kg</dd></div>}
                   {entry.talle != null && <div><dt>Talle</dt><dd>{entry.talle} cm</dd></div>}
+                  {entry.pio_od != null && <div><dt>PIO OD</dt><dd>{entry.pio_od} mmHg</dd></div>}
+                  {entry.pio_oi != null && <div><dt>PIO OI</dt><dd>{entry.pio_oi} mmHg</dd></div>}
                   {(entry.antecedentes ?? []).filter((item) => item.checked).length > 0 && (
                     <div><dt>Antecedentes</dt><dd>{(entry.antecedentes ?? []).filter((item) => item.checked).map((item) => (
                       <div key={item.id_cli_entries_antecedente}>{item.det_cli_antecedente} · {item.det_sub_antecedente}: {item.medida_cli_antecedente || '—'}</div>
@@ -1515,7 +1535,7 @@ export function ClinicalRecordsPage({
                               <tr key={m.id_hc_medida}>
                                 {entry.measure_mode === 'detalle' ? (
                                   <>
-                                    <td>{m.detalle_medida}</td>
+                                    <td>{formatDistanceVisualAcuityLabel(m.detalle_medida ?? '')}</td>
                                     <td>{m.detalle || '-'}
                                       {(m.derecho || m.izquierdo || m.det_derecho || m.det_izquierdo) && (
                                         <div>Datos oculares anteriores: derecho {m.derecho || '-'}{m.det_derecho ? ` (${m.det_derecho})` : ''}; izquierdo {m.izquierdo || '-'}{m.det_izquierdo ? ` (${m.det_izquierdo})` : ''}</div>
@@ -1524,7 +1544,7 @@ export function ClinicalRecordsPage({
                                   </>
                                 ) : (
                                   <>
-                                    <td>{m.detalle_medida}{m.detalle && <div>Detalle adicional: {m.detalle}</div>}</td>
+                                    <td>{formatDistanceVisualAcuityLabel(m.detalle_medida ?? '')}{m.detalle && <div>Detalle adicional: {m.detalle}</div>}</td>
                                     <td>{m.derecho ?? '-'}{m.det_derecho && <div>Detalle: {m.det_derecho}</div>}</td>
                                     <td>{m.izquierdo ?? '-'}{m.det_izquierdo && <div>Detalle: {m.det_izquierdo}</div>}</td>
                                   </>
@@ -1573,13 +1593,23 @@ function entryFields(
           <label htmlFor={`${prefix}-motivo`}>Motivo de consulta</label>
           <textarea id={`${prefix}-motivo`} value={form.motivo_consulta} onChange={(event) => update('motivo_consulta', event.target.value)} maxLength={10000} required rows={3} />
         </div>
-        <div className="field">
-          <label htmlFor={`${prefix}-weight`}>Peso (kg)</label>
-          <input id={`${prefix}-weight`} type="number" inputMode="decimal" min="0" max="1000" step="0.01" value={form.peso} onChange={(event) => update('peso', event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor={`${prefix}-height`}>Talla (cm)</label>
-          <input id={`${prefix}-height`} type="number" inputMode="decimal" min="0" max="300" step="0.1" value={form.talle} onChange={(event) => update('talle', event.target.value)} />
+        <div className="clinical-vitals-fields">
+          <div className="field">
+            <label htmlFor={`${prefix}-weight`}>Peso (kg)</label>
+            <input id={`${prefix}-weight`} type="number" inputMode="decimal" min="0" max="1000" step="0.01" value={form.peso} onChange={(event) => update('peso', event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor={`${prefix}-height`}>Talla (cm)</label>
+            <input id={`${prefix}-height`} type="number" inputMode="decimal" min="0" max="300" step="0.1" value={form.talle} onChange={(event) => update('talle', event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor={`${prefix}-pio-od`}>PIO OD (mmHg)</label>
+            <input id={`${prefix}-pio-od`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_od} onChange={(event) => update('pio_od', event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor={`${prefix}-pio-oi`}>PIO OI (mmHg)</label>
+            <input id={`${prefix}-pio-oi`} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={form.pio_oi} onChange={(event) => update('pio_oi', event.target.value)} />
+          </div>
         </div>
       </div>
       <div className="field">
@@ -1590,6 +1620,7 @@ function entryFields(
         <label htmlFor={`${prefix}-diagnosis`}>Antecedentes</label>
         <textarea id={`${prefix}-diagnosis`} value={form.diagnostico} onChange={(event) => update('diagnostico', event.target.value)} maxLength={20000} rows={3} />
       </div>
+      {extra}
       <div className="field">
         <label htmlFor={`${prefix}-plan`}>Plan</label>
         <textarea id={`${prefix}-plan`} value={form.plan} onChange={(event) => update('plan', event.target.value)} maxLength={20000} rows={3} />
@@ -1600,9 +1631,8 @@ function entryFields(
       </div>
       <div className="field clinical-field-wide">
         <label htmlFor={`${prefix}-notes`}>Notas adicionales</label>
-                <textarea id={`${prefix}-notes`} value={form.notas} onChange={(event) => update('notas', event.target.value)} maxLength={20000} rows={3} />
-              </div>
-      {extra}
+        <textarea id={`${prefix}-notes`} value={form.notas} onChange={(event) => update('notas', event.target.value)} maxLength={20000} rows={3} />
+      </div>
     </div>
   )
 }

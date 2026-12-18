@@ -26,6 +26,14 @@ export function AppLayout() {
   const fullName = [user?.nombre, user?.apellido].filter(Boolean).join(' ') || user?.usuario || user?.email || 'Usuario'
   const displayRole = role === 'unknown' ? String(user?.role ?? user?.nom_role ?? 'Usuario') : roleLabels[role]
 
+  const openDataPolicy = () => {
+    window.open(
+      `${window.location.origin}/admin/politica-datos-personales`,
+      '_blank',
+      'noopener,noreferrer,width=1100,height=800',
+    )
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -44,11 +52,11 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card">
+          <button className="help-card" type="button" onClick={openDataPolicy}>
             <span className="help-bubble">?</span>
             <strong>¿Necesitas ayuda?</strong>
-            <span>Contacta al administrador.</span>
-          </div>
+            <span>Consulta la política de tratamiento de datos.</span>
+          </button>
           <span className="sidebar-version">Clínica Software · v{appVersion}</span>
         </div>
       </aside>
