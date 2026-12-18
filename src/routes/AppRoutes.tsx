@@ -22,12 +22,14 @@ import { MyPatientsPage } from '../pages/doctor/MyPatientsPage'
 import { MedicalHistoryPage } from '../pages/doctor/MedicalHistoryPage'
 import { ConsultPage } from '../pages/doctor/ConsultPage'
 import { ConsultStatePage } from '../pages/doctor/ConsultStatePage'
+import { PolicyDataPage } from '../pages/admin/PolicyDataPage'
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
+        <Route path="/admin/politica-datos-personales" element={<PolicyDataPage />} />
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route element={<ProtectedRoute anyPermissions={[
