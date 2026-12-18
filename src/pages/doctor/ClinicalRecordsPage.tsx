@@ -169,7 +169,7 @@ function formatDistanceVisualAcuityLabel(value: string): string {
   if (!['lejana con correccion', 'lejana sin correccion'].includes(normalized)) {
     return value
   }
-  return /\(ph\)$/i.test(value.trim()) ? value : `${value} (ph)`
+  return /\bph$/i.test(value.trim()) ? value : `${value} ph`
 }
 
 const emptyEntry: EntryForm = {
