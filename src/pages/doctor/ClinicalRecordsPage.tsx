@@ -155,13 +155,21 @@ interface MeasureConfig {
 
 const VISUAL_ACUITY_OPTIONS = [
   '20/20', '20/25', '20/30', '20/40', '20/50', '20/60', '20/80',
-  '20/100', '20/200', '20/400', 'CD', 'MM', 'PL', 'NPL',
+  '20/100', '20/200', '20/400', 'CD', 'MM', 'PL', 'NPL', 'PH',
 ]
 
 function isDistanceVisualAcuity(item: MeasureType): boolean {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase()
   return normalize(item.general) === 'agudeza visual'
     && ['lejana con correccion', 'lejana sin correccion'].includes(normalize(item.detalle))
+}
+
+function formatDistanceVisualAcuityLabel(value: string): string {
+  const normalized = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase()
+  if (!['lejana con correccion', 'lejana sin correccion'].includes(normalized)) {
+    return value
+  }
+  return /\(ph\)$/i.test(value.trim()) ? value : `${value} (ph)`
 }
 
 const emptyEntry: EntryForm = {
@@ -964,7 +972,7 @@ export function ClinicalRecordsPage({
                   }
                   return (
                     <tr key={item.id_hc_detalle}>
-                      <td>{item.detalle}</td>
+                      <td>{formatDistanceVisualAcuityLabel(item.detalle)}</td>
                       {usesDetail ? (
                         <td><textarea aria-label={`${item.detalle} detalle`} id={`${prefix}-detalle-${item.id_hc_detalle}`} maxLength={255} rows={3} value={value?.detalle ?? ''} onChange={(event) => updateMeasure(item.id_hc_detalle, 'detalle', event.target.value)} /></td>
                       ) : (
@@ -1527,7 +1535,7 @@ export function ClinicalRecordsPage({
                               <tr key={m.id_hc_medida}>
                                 {entry.measure_mode === 'detalle' ? (
                                   <>
-                                    <td>{m.detalle_medida}</td>
+                                    <td>{formatDistanceVisualAcuityLabel(m.detalle_medida ?? '')}</td>
                                     <td>{m.detalle || '-'}
                                       {(m.derecho || m.izquierdo || m.det_derecho || m.det_izquierdo) && (
                                         <div>Datos oculares anteriores: derecho {m.derecho || '-'}{m.det_derecho ? ` (${m.det_derecho})` : ''}; izquierdo {m.izquierdo || '-'}{m.det_izquierdo ? ` (${m.det_izquierdo})` : ''}</div>
@@ -1536,7 +1544,7 @@ export function ClinicalRecordsPage({
                                   </>
                                 ) : (
                                   <>
-                                    <td>{m.detalle_medida}{m.detalle && <div>Detalle adicional: {m.detalle}</div>}</td>
+                                    <td>{formatDistanceVisualAcuityLabel(m.detalle_medida ?? '')}{m.detalle && <div>Detalle adicional: {m.detalle}</div>}</td>
                                     <td>{m.derecho ?? '-'}{m.det_derecho && <div>Detalle: {m.det_derecho}</div>}</td>
                                     <td>{m.izquierdo ?? '-'}{m.det_izquierdo && <div>Detalle: {m.det_izquierdo}</div>}</td>
                                   </>
