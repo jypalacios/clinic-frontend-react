@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { apiRequest } from '../../api/client'
 import { useResource } from '../../api/hooks'
 import { useAuth } from '../../auth/AuthContext'
-import { ResourceTable } from '../../components/ResourceTable'
 
 interface AppointmentType {
   id_tipo_appointment: number
@@ -36,6 +35,14 @@ function statusPill(value: unknown) {
     ? <span className="status-pill status-active">Activo</span>
     : <span className="status-pill status-inactive">Inactivo</span>
 }
+
+const analysisTabs = [
+  { id: 'groups', label: 'Grupos' },
+  { id: 'details', label: 'Detalles' },
+  { id: 'associations', label: 'Asociaciones' },
+] as const
+
+type AnalysisTab = typeof analysisTabs[number]['id']
 
 function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClose, onCreated }: {
   types: AppointmentType[]
@@ -132,21 +139,31 @@ function AssignmentsTable({ typeId, groupId, canManage, submitting, onEdit }: {
 }) {
   const assignments = useResource<Assignment[]>(`/analysis/assignments?type_id=${encodeURIComponent(typeId)}&group_id=${encodeURIComponent(groupId)}`)
   return (
-    <ResourceTable
-      title="Detalles asociados"
-      description="Detalles asociados al tipo de cita y grupo seleccionados."
-      resource={assignments}
-      columns={[{ key: 'det_hc_general', label: 'Detalle de historia clínica' }]}
-      emptyMessage="No hay detalles asociados a este tipo de cita y grupo."
-      pageSize={10}
-      actions={canManage ? (row) => (
-        <button className="action-button action-button-edit" type="button" disabled={submitting} onClick={() => {
-          if (typeof row.id_hc_appointment === 'number' && typeof row.id_hc_detalle === 'number') {
-            onEdit(row.id_hc_appointment, row.id_hc_detalle)
-          }
-        }}>Editar</button>
-      ) : undefined}
-    />
+    assignments.error ? (
+      <div className="notice notice-error" role="alert">No se pudieron cargar las asociaciones: {assignments.error}</div>
+    ) : assignments.loading || assignments.data === null ? (
+      <p className="muted">Cargando asociaciones…</p>
+    ) : assignments.data.length === 0 ? (
+      <p className="muted">No hay detalles asociados a este tipo de cita y grupo.</p>
+    ) : (
+      <div className="table-scroll">
+        <table>
+          <thead><tr><th>Detalle de historia clínica</th>{canManage && <th className="actions-column">Acciones</th>}</tr></thead>
+          <tbody>{assignments.data.map((row) => (
+            <tr key={row.id_hc_appointment}>
+              <td>{row.det_hc_general}</td>
+              {canManage && (
+                <td className="actions-cell">
+                  <button className="action-button action-button-edit" type="button" disabled={submitting} onClick={() => onEdit(row.id_hc_appointment, row.id_hc_detalle)}>
+                    Editar
+                  </button>
+                </td>
+              )}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    )
   )
 }
 
@@ -165,6 +182,19 @@ export function AnalysisPage() {
   const [creatingDetail, setCreatingDetail] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<AnalysisTab>('groups')
+
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next = index
+    if (event.key === 'ArrowRight') next = (index + 1) % analysisTabs.length
+    else if (event.key === 'ArrowLeft') next = (index + analysisTabs.length - 1) % analysisTabs.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = analysisTabs.length - 1
+    else return
+    event.preventDefault()
+    setActiveTab(analysisTabs[next].id)
+    document.getElementById(`analysis-tab-${analysisTabs[next].id}`)?.focus()
+  }
 
   function changeType(value: string) {
     setTypeId(value)
@@ -259,87 +289,103 @@ export function AnalysisPage() {
       {types.error && <div className="notice notice-error" role="alert">No se pudieron cargar los tipos de cita: {types.error} <button type="button" className="text-button" onClick={types.reload}>Reintentar</button></div>}
       {feedback && <div className="notice notice-success" role="status">{feedback}</div>}
 
-      <ResourceTable
-        title="Grupos de análisis"
-        description="Activa o desactiva grupos completos. Un grupo inactivo no estará disponible en las historias clínicas."
-        resource={groups}
-        columns={[
-          { key: 'det_hcgeneral', label: 'Grupo' },
-          { key: 'activo', label: 'Estado', render: statusPill },
-        ]}
-        actions={canManage ? (row) => {
-          const id = Number(row.id_hcgeneral)
-          const name = typeof row.det_hcgeneral === 'string' ? row.det_hcgeneral : ''
-          const active = row.activo === true
-          if (!Number.isInteger(id)) return null
-          return (
+      <section className="panel patient-history">
+        <div className="patient-tabs" role="tablist" aria-label="Administración de análisis">
+          {analysisTabs.map((tab, index) => (
             <button
-              className={active ? 'action-button action-button-edit' : 'action-button'}
+              key={tab.id}
+              id={`analysis-tab-${tab.id}`}
               type="button"
-              disabled={submitting}
-              onClick={() => toggleGroup({ id_hcgeneral: id, det_hcgeneral: name, id_espect: Number(row.id_espect), activo: active })}
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls="analysis-tab-panel"
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => moveTab(event, index)}
             >
-              {active ? 'Desactivar' : 'Activar'}
+              {tab.label}
             </button>
-          )
-        } : undefined}
-        emptyMessage="No hay grupos de análisis registrados."
-        pageSize={10}
-      />
-      <ResourceTable
-        title="Detalles de análisis"
-        description="Activa o desactiva cada detalle. Los detalles inactivos dejan de mostrarse en las historias clínicas."
-        resource={details}
-        headerAction={canManage ? (
-          <button
-            className="button button-primary"
-            type="button"
-            disabled={types.loading || !!types.error || groups.loading || !!groups.error || submitting}
-            onClick={() => setCreatingDetail(true)}
-          >
-            Nuevo detalle
-          </button>
-        ) : undefined}
-        columns={[
-          { key: 'general', label: 'Grupo' },
-          { key: 'detalle', label: 'Detalle' },
-          { key: 'activo', label: 'Estado', render: statusPill },
-        ]}
-        actions={canManage ? (row) => {
-          const id = Number(row.id_hc_detalle)
-          const groupIdValue = Number(row.id_hc_general)
-          const label = typeof row.detalle === 'string' ? row.detalle : ''
-          const active = row.activo === true
-          if (!Number.isInteger(id)) return null
-          return (
-            <button
-              className={active ? 'action-button action-button-edit' : 'action-button'}
-              type="button"
-              disabled={submitting}
-              onClick={() => toggleDetail({
-                id_hc_detalle: id,
-                id_hc_general: groupIdValue,
-                detalle: label,
-                general: typeof row.general === 'string' ? row.general : undefined,
-                activo: active,
-              })}
-            >
-              {active ? 'Desactivar' : 'Activar'}
-            </button>
-          )
-        } : undefined}
-        emptyMessage="No hay detalles de análisis registrados."
-        pageSize={10}
-      />
-      <section>
-        <div className="page-heading">
-          <div>
-            <span className="eyebrow">GESTIÓN CLÍNICA</span>
-            <h1>Asociaciones de análisis</h1>
-            <p>Relaciona los detalles activos con los tipos de cita y grupos.</p>
-          </div>
+          ))}
         </div>
-        <div className="panel user-form-panel">
+        <div id="analysis-tab-panel" className="patient-tab-content" role="tabpanel" aria-labelledby={`analysis-tab-${activeTab}`} tabIndex={0}>
+          {activeTab === 'groups' ? (
+            groups.loading || groups.data === null ? (
+              <p className="muted">Cargando grupos…</p>
+            ) : groups.data.length === 0 ? (
+              <p className="muted">No hay grupos de análisis registrados.</p>
+            ) : (
+              <div className="table-scroll">
+                <table>
+                  <thead><tr><th>Grupo</th><th>Estado</th>{canManage && <th className="actions-column">Acciones</th>}</tr></thead>
+                  <tbody>{groups.data.map((group) => (
+                    <tr key={group.id_hcgeneral}>
+                      <td>{group.det_hcgeneral}</td>
+                      <td>{statusPill(group.activo)}</td>
+                      {canManage && (
+                        <td className="actions-cell">
+                          <button
+                            className={group.activo ? 'action-button action-button-edit' : 'action-button'}
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => toggleGroup(group)}
+                          >
+                            {group.activo ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )
+          ) : activeTab === 'details' ? (
+            <>
+              {canManage && (
+                <div className="page-heading-actions analysis-tab-actions">
+                  <button
+                    className="button button-primary"
+                    type="button"
+                    disabled={types.loading || !!types.error || groups.loading || !!groups.error || submitting}
+                    onClick={() => setCreatingDetail(true)}
+                  >
+                    Nuevo detalle
+                  </button>
+                </div>
+              )}
+              {details.loading || details.data === null ? (
+                <p className="muted">Cargando detalles…</p>
+              ) : details.data.length === 0 ? (
+                <p className="muted">No hay detalles de análisis registrados.</p>
+              ) : (
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>Grupo</th><th>Detalle</th><th>Estado</th>{canManage && <th className="actions-column">Acciones</th>}</tr></thead>
+                    <tbody>{details.data.map((detail) => (
+                      <tr key={detail.id_hc_detalle}>
+                        <td>{detail.general ?? '—'}</td>
+                        <td>{detail.detalle}</td>
+                        <td>{statusPill(detail.activo)}</td>
+                        {canManage && (
+                          <td className="actions-cell">
+                            <button
+                              className={detail.activo ? 'action-button action-button-edit' : 'action-button'}
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => toggleDetail(detail)}
+                            >
+                              {detail.activo ? 'Desactivar' : 'Activar'}
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="panel user-form-panel analysis-association-form">
           {editingId !== null && <p>Editando asociación. Selecciona el tipo de cita, el grupo y el detalle.</p>}
           <div className="field">
             <label htmlFor="analysis-type">Tipo de cita</label>
@@ -393,6 +439,9 @@ export function AnalysisPage() {
             }}
           />
         )}
+            </>
+          )}
+        </div>
       </section>
       {creatingDetail && (
         <CreateDetailModal
