@@ -177,6 +177,8 @@ export function AnalysisPage() {
   const [groupId, setGroupId] = useState('')
   const [revision, setRevision] = useState(0)
   const [detailId, setDetailId] = useState('')
+  const [detailName, setDetailName] = useState('')
+  const [detailActive, setDetailActive] = useState(true)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [creatingDetail, setCreatingDetail] = useState(false)
@@ -200,6 +202,9 @@ export function AnalysisPage() {
     setTypeId(value)
     setGroupId('')
     setDetailId('')
+    setDetailName('')
+    setDetailActive(true)
+    setEditingId(null)
     setError(null)
     setFeedback(null)
   }
@@ -207,6 +212,8 @@ export function AnalysisPage() {
   function changeGroup(value: string) {
     setGroupId(value)
     setDetailId('')
+    setDetailName('')
+    setDetailActive(true)
     setError(null)
     setFeedback(null)
   }
@@ -217,6 +224,16 @@ export function AnalysisPage() {
     setError(null)
     setFeedback(null)
     try {
+      if (editingId !== null) {
+        await apiRequest(`/analysis/details/${Number(detailId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            id_hc_general: Number(groupId),
+            detalle: detailName.trim(),
+            activo: detailActive,
+          }),
+        })
+      }
       await apiRequest(
         editingId === null ? '/analysis/assignments' : `/analysis/assignments/${editingId}`,
         {
@@ -226,6 +243,8 @@ export function AnalysisPage() {
       )
       setFeedback(editingId === null ? 'Asociación creada correctamente.' : 'Asociación actualizada correctamente.')
       setDetailId('')
+      setDetailName('')
+      setDetailActive(true)
       setEditingId(null)
       setRevision((value) => value + 1)
     } catch (reason) {
@@ -403,20 +422,45 @@ export function AnalysisPage() {
           </div>
           {typeId && groupId && canManage && (
             <form className="user-form" onSubmit={submit}>
-              <div className="field">
-                <label htmlFor="analysis-detail">Detalle de historia clínica</label>
-                <select id="analysis-detail" value={detailId} onChange={(event) => setDetailId(event.target.value)} required disabled={details.loading || !!details.error || submitting}>
-                  <option value="">{details.loading ? 'Cargando detalles…' : 'Selecciona un detalle'}</option>
-                  {details.data?.filter((detail) => detail.activo && String(detail.id_hc_general) === groupId).map((detail) => <option key={detail.id_hc_detalle} value={detail.id_hc_detalle}>{detail.detalle}</option>)}
-                </select>
-              </div>
+              {editingId === null ? (
+                <div className="field">
+                  <label htmlFor="analysis-detail">Detalle de historia clínica</label>
+                  <select id="analysis-detail" value={detailId} onChange={(event) => setDetailId(event.target.value)} required disabled={details.loading || !!details.error || submitting}>
+                    <option value="">{details.loading ? 'Cargando detalles…' : 'Selecciona un detalle'}</option>
+                    {details.data?.filter((detail) => detail.activo && String(detail.id_hc_general) === groupId).map((detail) => <option key={detail.id_hc_detalle} value={detail.id_hc_detalle}>{detail.detalle}</option>)}
+                  </select>
+                </div>
+              ) : (
+                <>
+                  <div className="field">
+                    <label htmlFor="analysis-detail-name">Nombre del detalle</label>
+                    <input
+                      id="analysis-detail-name"
+                      value={detailName}
+                      onChange={(event) => setDetailName(event.target.value)}
+                      maxLength={255}
+                      required
+                      disabled={submitting}
+                    />
+                  </div>
+                  <label className="checkbox-field">
+                    <input
+                      type="checkbox"
+                      checked={detailActive}
+                      onChange={(event) => setDetailActive(event.target.checked)}
+                      disabled={submitting}
+                    />
+                    Detalle activo
+                  </label>
+                </>
+              )}
               {error && <div className="notice notice-error" role="alert">{error}</div>}
               <div className="user-form-actions">
-                <button className="button button-primary" type="submit" disabled={submitting || !detailId || details.loading || !!details.error}>
+                <button className="button button-primary" type="submit" disabled={submitting || !detailId || (editingId === null ? (details.loading || !!details.error) : !detailName.trim())}>
                   {submitting ? 'Guardando…' : editingId === null ? 'Agregar detalle' : 'Guardar cambios'}
                 </button>
                 {editingId !== null && (
-                  <button className="button button-secondary" type="button" disabled={submitting} onClick={() => { setEditingId(null); setDetailId(''); setError(null) }}>
+                  <button className="button button-secondary" type="button" disabled={submitting} onClick={() => { setEditingId(null); setDetailId(''); setDetailName(''); setDetailActive(true); setError(null) }}>
                     Cancelar edición
                   </button>
                 )}
@@ -434,6 +478,9 @@ export function AnalysisPage() {
             onEdit={(id, selectedDetailId) => {
               setEditingId(id)
               setDetailId(String(selectedDetailId))
+              const selectedDetail = details.data?.find((detail) => detail.id_hc_detalle === selectedDetailId)
+              setDetailName(selectedDetail?.detalle ?? '')
+              setDetailActive(selectedDetail?.activo ?? true)
               setError(null)
               setFeedback(null)
             }}
