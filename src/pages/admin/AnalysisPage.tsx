@@ -250,49 +250,15 @@ export function AnalysisPage() {
         <div>
           <span className="eyebrow">GESTIÓN CLÍNICA</span>
           <h1>Análisis</h1>
-          <p>Asocia los detalles de historia clínica con cada tipo de cita.</p>
+          <p>Administra grupos, detalles y asociaciones de las historias clínicas.</p>
         </div>
-        {canManage && <button className="button button-primary" type="button" disabled={types.loading || !!types.error || groups.loading || !!groups.error || submitting} onClick={() => setCreatingDetail(true)}>Nuevo detalle</button>}
       </div>
-      <div className="panel user-form-panel">
-        {types.error && <div className="notice notice-error" role="alert">No se pudieron cargar los tipos de cita: {types.error} <button type="button" className="text-button" onClick={types.reload}>Reintentar</button></div>}
-        {groups.error && <div className="notice notice-error" role="alert">No se pudieron cargar los grupos: {groups.error} <button type="button" className="text-button" onClick={groups.reload}>Reintentar</button></div>}
-        {details.error && <div className="notice notice-error" role="alert">No se pudieron cargar los detalles: {details.error} <button type="button" className="text-button" onClick={details.reload}>Reintentar</button></div>}
-        {editingId !== null && <p>Editando asociación. Selecciona el tipo de cita, el grupo y el detalle.</p>}
-        <div className="field">
-          <label htmlFor="analysis-type">Tipo de cita</label>
-          <select id="analysis-type" value={typeId} onChange={(event) => changeType(event.target.value)} disabled={types.loading || !!types.error || submitting}>
-            <option value="">{types.loading ? 'Cargando tipos…' : 'Selecciona un tipo de cita'}</option>
-            {types.data?.map((type) => <option key={type.id_tipo_appointment} value={type.id_tipo_appointment}>{type.nom_tipo_appointment}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="analysis-group">Grupo de análisis</label>
-          <select id="analysis-group" value={groupId} onChange={(event) => changeGroup(event.target.value)} disabled={!typeId || groups.loading || !!groups.error || submitting}>
-            <option value="">{groups.loading ? 'Cargando grupos…' : 'Selecciona un grupo'}</option>
-            {groups.data?.filter((group) => group.activo).map((group) => <option key={group.id_hcgeneral} value={group.id_hcgeneral}>{group.det_hcgeneral}</option>)}
-          </select>
-        </div>
-        {typeId && groupId && canManage && (
-          <form className="user-form" onSubmit={submit}>
-            <div className="field">
-              <label htmlFor="analysis-detail">Detalle de historia clínica</label>
-              <select id="analysis-detail" value={detailId} onChange={(event) => setDetailId(event.target.value)} required disabled={details.loading || !!details.error || submitting}>
-                <option value="">{details.loading ? 'Cargando detalles…' : 'Selecciona un detalle'}</option>
-                {details.data?.filter((detail) => detail.activo && String(detail.id_hc_general) === groupId).map((detail) => <option key={detail.id_hc_detalle} value={detail.id_hc_detalle}>{detail.detalle}</option>)}
-              </select>
-            </div>
-            {error && <div className="notice notice-error" role="alert">{error}</div>}
-            <div className="user-form-actions">
-              <button className="button button-primary" type="submit" disabled={submitting || !detailId || details.loading || !!details.error}>
-                {submitting ? 'Guardando…' : editingId === null ? 'Agregar detalle' : 'Guardar cambios'}
-              </button>
-            </div>
-          </form>
-        )}
-        {editingId !== null && <button className="button button-secondary" type="button" disabled={submitting} onClick={() => { setEditingId(null); setDetailId(''); setError(null) }}>Cancelar edición</button>}
-        {feedback && <div className="notice notice-success" role="status">{feedback}</div>}
-      </div>
+
+      {groups.error && <div className="notice notice-error" role="alert">No se pudieron cargar los grupos: {groups.error} <button type="button" className="text-button" onClick={groups.reload}>Reintentar</button></div>}
+      {details.error && <div className="notice notice-error" role="alert">No se pudieron cargar los detalles: {details.error} <button type="button" className="text-button" onClick={details.reload}>Reintentar</button></div>}
+      {types.error && <div className="notice notice-error" role="alert">No se pudieron cargar los tipos de cita: {types.error} <button type="button" className="text-button" onClick={types.reload}>Reintentar</button></div>}
+      {feedback && <div className="notice notice-success" role="status">{feedback}</div>}
+
       <ResourceTable
         title="Grupos de análisis"
         description="Activa o desactiva grupos completos. Un grupo inactivo no estará disponible en las historias clínicas."
@@ -324,6 +290,16 @@ export function AnalysisPage() {
         title="Detalles de análisis"
         description="Activa o desactiva cada detalle. Los detalles inactivos dejan de mostrarse en las historias clínicas."
         resource={details}
+        headerAction={canManage ? (
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={types.loading || !!types.error || groups.loading || !!groups.error || submitting}
+            onClick={() => setCreatingDetail(true)}
+          >
+            Nuevo detalle
+          </button>
+        ) : undefined}
         columns={[
           { key: 'general', label: 'Grupo' },
           { key: 'detalle', label: 'Detalle' },
@@ -355,21 +331,69 @@ export function AnalysisPage() {
         emptyMessage="No hay detalles de análisis registrados."
         pageSize={10}
       />
-      {typeId && groupId && (
-        <AssignmentsTable
-          key={`${typeId}-${groupId}-${revision}`}
-          typeId={typeId}
-          groupId={groupId}
-          canManage={canManage}
-          submitting={submitting}
-          onEdit={(id, selectedDetailId) => {
-            setEditingId(id)
-            setDetailId(String(selectedDetailId))
-            setError(null)
-            setFeedback(null)
-          }}
-        />
-      )}
+      <section>
+        <div className="page-heading">
+          <div>
+            <span className="eyebrow">GESTIÓN CLÍNICA</span>
+            <h1>Asociaciones de análisis</h1>
+            <p>Relaciona los detalles activos con los tipos de cita y grupos.</p>
+          </div>
+        </div>
+        <div className="panel user-form-panel">
+          {editingId !== null && <p>Editando asociación. Selecciona el tipo de cita, el grupo y el detalle.</p>}
+          <div className="field">
+            <label htmlFor="analysis-type">Tipo de cita</label>
+            <select id="analysis-type" value={typeId} onChange={(event) => changeType(event.target.value)} disabled={types.loading || !!types.error || submitting}>
+              <option value="">{types.loading ? 'Cargando tipos…' : 'Selecciona un tipo de cita'}</option>
+              {types.data?.map((type) => <option key={type.id_tipo_appointment} value={type.id_tipo_appointment}>{type.nom_tipo_appointment}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="analysis-group">Grupo de análisis</label>
+            <select id="analysis-group" value={groupId} onChange={(event) => changeGroup(event.target.value)} disabled={!typeId || groups.loading || !!groups.error || submitting}>
+              <option value="">{groups.loading ? 'Cargando grupos…' : 'Selecciona un grupo'}</option>
+              {groups.data?.filter((group) => group.activo).map((group) => <option key={group.id_hcgeneral} value={group.id_hcgeneral}>{group.det_hcgeneral}</option>)}
+            </select>
+          </div>
+          {typeId && groupId && canManage && (
+            <form className="user-form" onSubmit={submit}>
+              <div className="field">
+                <label htmlFor="analysis-detail">Detalle de historia clínica</label>
+                <select id="analysis-detail" value={detailId} onChange={(event) => setDetailId(event.target.value)} required disabled={details.loading || !!details.error || submitting}>
+                  <option value="">{details.loading ? 'Cargando detalles…' : 'Selecciona un detalle'}</option>
+                  {details.data?.filter((detail) => detail.activo && String(detail.id_hc_general) === groupId).map((detail) => <option key={detail.id_hc_detalle} value={detail.id_hc_detalle}>{detail.detalle}</option>)}
+                </select>
+              </div>
+              {error && <div className="notice notice-error" role="alert">{error}</div>}
+              <div className="user-form-actions">
+                <button className="button button-primary" type="submit" disabled={submitting || !detailId || details.loading || !!details.error}>
+                  {submitting ? 'Guardando…' : editingId === null ? 'Agregar detalle' : 'Guardar cambios'}
+                </button>
+                {editingId !== null && (
+                  <button className="button button-secondary" type="button" disabled={submitting} onClick={() => { setEditingId(null); setDetailId(''); setError(null) }}>
+                    Cancelar edición
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+        </div>
+        {typeId && groupId && (
+          <AssignmentsTable
+            key={`${typeId}-${groupId}-${revision}`}
+            typeId={typeId}
+            groupId={groupId}
+            canManage={canManage}
+            submitting={submitting}
+            onEdit={(id, selectedDetailId) => {
+              setEditingId(id)
+              setDetailId(String(selectedDetailId))
+              setError(null)
+              setFeedback(null)
+            }}
+          />
+        )}
+      </section>
       {creatingDetail && (
         <CreateDetailModal
           types={types.data ?? []}
