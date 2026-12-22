@@ -13,11 +13,14 @@ interface Detail {
   id_hc_detalle: number
   id_hc_general: number
   detalle: string
+  activo: boolean
 }
 
 interface Group {
   id_hcgeneral: number
   det_hcgeneral: string
+  id_espect: number
+  activo: boolean
 }
 
 interface Assignment {
@@ -38,6 +41,7 @@ function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClo
   const [typeId, setTypeId] = useState(initialTypeId)
   const [groupId, setGroupId] = useState(initialGroupId)
   const [detail, setDetail] = useState('')
+  const [active, setActive] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,6 +56,7 @@ function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClo
           id_tipo_appointment: Number(typeId),
           id_hc_general: Number(groupId),
           detalle: detail.trim(),
+          activo: active,
         }),
       })
       onCreated(typeId, groupId)
@@ -93,6 +98,10 @@ function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClo
             <label htmlFor="new-analysis-detail">Detalle de análisis</label>
             <input id="new-analysis-detail" value={detail} onChange={(event) => setDetail(event.target.value)} maxLength={255} required disabled={!groupId || submitting} />
           </div>
+          <label className="checkbox-field">
+            <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} disabled={submitting} />
+            Activo
+          </label>
           <div className="user-form-actions">
             <button className="button button-secondary" type="button" onClick={onClose} disabled={submitting}>Cancelar</button>
             <button className="button button-primary" type="submit" disabled={!typeId || !groupId || !detail.trim() || submitting}>
