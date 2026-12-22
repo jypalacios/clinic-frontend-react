@@ -13,6 +13,7 @@ interface Detail {
   id_hc_detalle: number
   id_hc_general: number
   detalle: string
+  general?: string
   activo: boolean
 }
 
@@ -28,6 +29,12 @@ interface Assignment {
   id_tipo_appointment: number
   id_hc_detalle: number
   det_hc_general: string
+}
+
+function statusPill(value: unknown) {
+  return value === true
+    ? <span className="status-pill status-active">Activo</span>
+    : <span className="status-pill status-inactive">Inactivo</span>
 }
 
 function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClose, onCreated }: {
@@ -67,6 +74,8 @@ function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClo
     }
   }
 
+
+
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) onClose() }}>
       <div className="panel user-form-panel modal-dialog" role="dialog" aria-modal="true" aria-labelledby="create-analysis-detail-title" onKeyDown={(event) => {
@@ -91,7 +100,7 @@ function CreateDetailModal({ types, groups, initialTypeId, initialGroupId, onClo
             <label htmlFor="new-analysis-group">Grupo de análisis</label>
             <select id="new-analysis-group" value={groupId} onChange={(event) => setGroupId(event.target.value)} required disabled={!typeId || submitting}>
               <option value="">Selecciona un grupo</option>
-              {groups.map((group) => <option key={group.id_hcgeneral} value={group.id_hcgeneral}>{group.det_hcgeneral}</option>)}
+              {groups.filter((group) => group.activo).map((group) => <option key={group.id_hcgeneral} value={group.id_hcgeneral}>{group.det_hcgeneral}</option>)}
             </select>
           </div>
           <div className="field">
@@ -196,6 +205,45 @@ export function AnalysisPage() {
     }
   }
 
+  async function toggleGroup(group: Group) {
+    setSubmitting(true)
+    setError(null)
+    setFeedback(null)
+    try {
+      await apiRequest(`/analysis/groups/${group.id_hcgeneral}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: !group.activo }),
+      })
+      setFeedback(group.activo ? 'Grupo desactivado correctamente.' : 'Grupo activado correctamente.')
+      groups.reload()
+      details.reload()
+      setRevision((value) => value + 1)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'No fue posible cambiar el estado del grupo.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function toggleDetail(detail: Detail) {
+    setSubmitting(true)
+    setError(null)
+    setFeedback(null)
+    try {
+      await apiRequest(`/analysis/details/${detail.id_hc_detalle}`, {
+        method: 'PUT',
+        body: JSON.stringify({ activo: !detail.activo }),
+      })
+      setFeedback(detail.activo ? 'Detalle desactivado correctamente.' : 'Detalle activado correctamente.')
+      details.reload()
+      setRevision((value) => value + 1)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'No fue posible cambiar el estado del detalle.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <section>
       <div className="page-heading">
@@ -222,7 +270,7 @@ export function AnalysisPage() {
           <label htmlFor="analysis-group">Grupo de análisis</label>
           <select id="analysis-group" value={groupId} onChange={(event) => changeGroup(event.target.value)} disabled={!typeId || groups.loading || !!groups.error || submitting}>
             <option value="">{groups.loading ? 'Cargando grupos…' : 'Selecciona un grupo'}</option>
-            {groups.data?.map((group) => <option key={group.id_hcgeneral} value={group.id_hcgeneral}>{group.det_hcgeneral}</option>)}
+            {groups.data?.filter((group) => group.activo).map((group) => <option key={group.id_hcgeneral} value={group.id_hcgeneral}>{group.det_hcgeneral}</option>)}
           </select>
         </div>
         {typeId && groupId && canManage && (
@@ -231,7 +279,7 @@ export function AnalysisPage() {
               <label htmlFor="analysis-detail">Detalle de historia clínica</label>
               <select id="analysis-detail" value={detailId} onChange={(event) => setDetailId(event.target.value)} required disabled={details.loading || !!details.error || submitting}>
                 <option value="">{details.loading ? 'Cargando detalles…' : 'Selecciona un detalle'}</option>
-                {details.data?.filter((detail) => String(detail.id_hc_general) === groupId).map((detail) => <option key={detail.id_hc_detalle} value={detail.id_hc_detalle}>{detail.detalle}</option>)}
+                {details.data?.filter((detail) => detail.activo && String(detail.id_hc_general) === groupId).map((detail) => <option key={detail.id_hc_detalle} value={detail.id_hc_detalle}>{detail.detalle}</option>)}
               </select>
             </div>
             {error && <div className="notice notice-error" role="alert">{error}</div>}
@@ -245,6 +293,68 @@ export function AnalysisPage() {
         {editingId !== null && <button className="button button-secondary" type="button" disabled={submitting} onClick={() => { setEditingId(null); setDetailId(''); setError(null) }}>Cancelar edición</button>}
         {feedback && <div className="notice notice-success" role="status">{feedback}</div>}
       </div>
+      <ResourceTable
+        title="Grupos de análisis"
+        description="Activa o desactiva grupos completos. Un grupo inactivo no estará disponible en las historias clínicas."
+        resource={groups}
+        columns={[
+          { key: 'det_hcgeneral', label: 'Grupo' },
+          { key: 'activo', label: 'Estado', render: statusPill },
+        ]}
+        actions={canManage ? (row) => {
+          const id = Number(row.id_hcgeneral)
+          const name = typeof row.det_hcgeneral === 'string' ? row.det_hcgeneral : ''
+          const active = row.activo === true
+          if (!Number.isInteger(id)) return null
+          return (
+            <button
+              className={active ? 'action-button action-button-edit' : 'action-button'}
+              type="button"
+              disabled={submitting}
+              onClick={() => toggleGroup({ id_hcgeneral: id, det_hcgeneral: name, id_espect: Number(row.id_espect), activo: active })}
+            >
+              {active ? 'Desactivar' : 'Activar'}
+            </button>
+          )
+        } : undefined}
+        emptyMessage="No hay grupos de análisis registrados."
+        pageSize={10}
+      />
+      <ResourceTable
+        title="Detalles de análisis"
+        description="Activa o desactiva cada detalle. Los detalles inactivos dejan de mostrarse en las historias clínicas."
+        resource={details}
+        columns={[
+          { key: 'general', label: 'Grupo' },
+          { key: 'detalle', label: 'Detalle' },
+          { key: 'activo', label: 'Estado', render: statusPill },
+        ]}
+        actions={canManage ? (row) => {
+          const id = Number(row.id_hc_detalle)
+          const groupIdValue = Number(row.id_hc_general)
+          const label = typeof row.detalle === 'string' ? row.detalle : ''
+          const active = row.activo === true
+          if (!Number.isInteger(id)) return null
+          return (
+            <button
+              className={active ? 'action-button action-button-edit' : 'action-button'}
+              type="button"
+              disabled={submitting}
+              onClick={() => toggleDetail({
+                id_hc_detalle: id,
+                id_hc_general: groupIdValue,
+                detalle: label,
+                general: typeof row.general === 'string' ? row.general : undefined,
+                activo: active,
+              })}
+            >
+              {active ? 'Desactivar' : 'Activar'}
+            </button>
+          )
+        } : undefined}
+        emptyMessage="No hay detalles de análisis registrados."
+        pageSize={10}
+      />
       {typeId && groupId && (
         <AssignmentsTable
           key={`${typeId}-${groupId}-${revision}`}
