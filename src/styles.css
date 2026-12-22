@@ -152,6 +152,8 @@ tbody tr:hover { background: #fbfcfe; }
 .patient-tabs button[aria-selected='true'] { border-bottom-color: #376bcc; color: #193b66; }
 .patient-tab-content { padding: 20px; }
 .patient-tab-content > p { margin: 0; font-size: 11px; }
+.analysis-tab-actions { justify-content: flex-end; margin: 0 0 12px; }
+.analysis-association-form { margin: 0 0 16px; }
 @media (max-width: 600px) {
   .patient-search-heading { flex-wrap: wrap; }
   .patient-count { text-align: left; }
