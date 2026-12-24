@@ -62,8 +62,8 @@ interface ClinicalEntry {
   id_entries_rectifica: number | null
   fec_entrada: string
   motivo_consulta: string
-  examen_fisico: string | null
-  diagnostico: string | null
+  enfermedad_actual: string | null
+  recomendaciones: string | null
   plan: string | null
   formulacion: string | null
   notas: string | null
@@ -128,8 +128,8 @@ interface CupOption {
 
 interface EntryForm {
   motivo_consulta: string
-  examen_fisico: string
-  diagnostico: string
+  enfermedad_actual: string
+  recomendaciones: string
   plan: string
   formulacion: string
   notas: string
@@ -174,8 +174,8 @@ function formatDistanceVisualAcuityLabel(value: string): string {
 
 const emptyEntry: EntryForm = {
   motivo_consulta: '',
-  examen_fisico: '',
-  diagnostico: '',
+  enfermedad_actual: '',
+  recomendaciones: '',
   plan: '',
   formulacion: '',
   notas: '',
@@ -191,8 +191,8 @@ const emptyEntry: EntryForm = {
 function entryToForm(entry: ClinicalEntry): EntryForm {
   return {
     motivo_consulta: entry.motivo_consulta,
-    examen_fisico: entry.examen_fisico ?? '',
-    diagnostico: entry.diagnostico ?? '',
+    enfermedad_actual: entry.enfermedad_actual ?? '',
+    recomendaciones: entry.recomendaciones ?? '',
     plan: entry.plan ?? '',
     formulacion: entry.formulacion ?? '',
     notas: entry.notas ?? '',
@@ -1556,14 +1556,14 @@ export function ClinicalRecordsPage({
                       </dd>
                     </div>
                   ))}
-                  {entry.examen_fisico && <div><dt>Examen físico</dt><dd>{entry.examen_fisico}</dd></div>}
+                  {entry.enfermedad_actual && <div><dt>Enfermedad actual</dt><dd>{entry.enfermedad_actual}</dd></div>}
                   {(entry.diagnosticos ?? []).length > 0 && (
                     <div>
                       <dt>Diagnósticos (CIE)</dt>
                       <dd>{(entry.diagnosticos ?? []).map((diag) => `${diag.codigo} · ${diag.diagnostico}`).join('; ')}</dd>
                     </div>
                   )}
-                  {entry.diagnostico && <div><dt>Diagnóstico</dt><dd>{entry.diagnostico}</dd></div>}
+                  {entry.recomendaciones && <div><dt>Recomendaciones</dt><dd>{entry.recomendaciones}</dd></div>}
                   {entry.plan && <div><dt>Plan</dt><dd>{entry.plan}</dd></div>}
                   {entry.formulacion && <div><dt>Formulación</dt><dd>{entry.formulacion}</dd></div>}
                   {entry.notas && <div><dt>Notas</dt><dd>{entry.notas}</dd></div>}
@@ -1613,12 +1613,12 @@ function entryFields(
         </div>
       </div>
       <div className="field">
-        <label htmlFor={`${prefix}-exam`}>Examen físico</label>
-        <textarea id={`${prefix}-exam`} value={form.examen_fisico} onChange={(event) => update('examen_fisico', event.target.value)} maxLength={20000} rows={3} />
+        <label htmlFor={`${prefix}-exam`}>Enfermedad actual</label>
+        <textarea id={`${prefix}-exam`} value={form.enfermedad_actual} onChange={(event) => update('enfermedad_actual', event.target.value)} maxLength={20000} rows={3} />
       </div>
       <div className="field">
-        <label htmlFor={`${prefix}-diagnosis`}>Antecedentes</label>
-        <textarea id={`${prefix}-diagnosis`} value={form.diagnostico} onChange={(event) => update('diagnostico', event.target.value)} maxLength={20000} rows={3} />
+        <label htmlFor={`${prefix}-diagnosis`}>Recomendaciones</label>
+        <textarea id={`${prefix}-diagnosis`} value={form.recomendaciones} onChange={(event) => update('recomendaciones', event.target.value)} maxLength={20000} rows={3} />
       </div>
       {extra}
       <div className="field">
